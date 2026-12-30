@@ -28,7 +28,7 @@ jobs:
           terraform init
           -backend-config="storage_account_name=${{ vars.TFSTATE_ACCOUNT }}"
           -backend-config="container_name=tfstate"
-          -backend-config="key=fantasy/dev.tfstate"
+          -backend-config="key=football/dev.tfstate"
           -backend-config="use_azuread_auth=true"
       - name: Validate team requests
         run: |
