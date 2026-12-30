@@ -33,7 +33,45 @@
         "properties": {
           "name": { "type": "string", "pattern": "^[a-z][a-z0-9]{1,11}$" },
           "runtime": { "enum": ["python", "node"] },
-          "max_instances": { "type": "integer", "minimum": 1, "maximum": 5 }
+          "max_instances": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "uses": {
+            "description": "Storage accounts and databases in this file that the function may read and write.",
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string" }
+          }
+        }
+      }
+    },
+    "databases": {
+      "type": "array",
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]{1,11}$",
+            "not": { "enum": ["master", "model", "msdb", "tempdb"] }
+          }
+        }
+      }
+    },
+    "web_apps": {
+      "type": "array",
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z][a-z0-9]{1,11}$" },
+          "api": {
+            "description": "The function app in this file that the web app calls.",
+            "type": "string"
+          }
         }
       }
     }

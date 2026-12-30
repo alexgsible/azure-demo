@@ -18,6 +18,7 @@ provider "azurerm" {
   resource_providers_to_register = [
     "Microsoft.Storage", "Microsoft.Web", "Microsoft.App", "Microsoft.Insights",
     "Microsoft.OperationalInsights", "Microsoft.ManagedIdentity", "Microsoft.Consumption",
+    "Microsoft.Sql",
   ]
   features {}
 }
@@ -117,7 +118,7 @@ resource "azurerm_role_assignment" "plan" {
   principal_type       = "ServicePrincipal"
 }
 
-# Reader cannot list app settings or keys, which `terraform plan` needs to do.
+# Reader cannot list app settings, keys or web app secrets, which `terraform plan` needs to do.
 resource "azurerm_role_definition" "plan_extra" {
   name  = "terraform-plan-extra-${random_string.suffix.result}"
   scope = local.sub_scope
@@ -125,6 +126,8 @@ resource "azurerm_role_definition" "plan_extra" {
     actions = [
       "Microsoft.Web/sites/config/list/action",
       "Microsoft.Storage/storageAccounts/listKeys/action",
+      "Microsoft.Web/staticSites/listsecrets/action",
+      "Microsoft.Web/staticSites/listappsettings/action",
     ]
   }
   assignable_scopes = [local.sub_scope]
