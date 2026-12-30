@@ -1,0 +1,40 @@
+name: plan
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  ARM_USE_OIDC: "true"
+  ARM_CLIENT_ID: ${{ vars.AZURE_PLAN_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+jobs:
+  plan:
+    # Never hand Azure access to code from a fork.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive
+      - name: Init
+        working-directory: platform
+        run: >
+          terraform init
+          -backend-config="storage_account_name=${{ vars.TFSTATE_ACCOUNT }}"
+          -backend-config="container_name=tfstate"
+          -backend-config="key=fantasy/dev.tfstate"
+          -backend-config="use_azuread_auth=true"
+      - name: Validate team requests
+        run: |
+          pip install jsonschema
+          python scripts/validate_requests.py
+      - run: terraform validate
+        working-directory: platform
+      - run: terraform plan -lock=false
+        working-directory: platform

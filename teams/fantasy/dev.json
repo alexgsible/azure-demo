@@ -1,0 +1,7 @@
+{
+  "team": "fantasy",
+  "environment": "dev",
+  "location": "centralus",
+  "storage_accounts": [{ "name": "nfldata", "containers": ["raw"] }],
+  "function_apps": [{ "name": "processor", "runtime": "python", "max_instances": 2 }]
+}

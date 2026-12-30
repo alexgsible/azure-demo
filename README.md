@@ -1,0 +1,67 @@
+# Azure self-service platform (Terraform)
+
+Dev teams describe what they need in `teams/<team>/dev.json`. The platform
+team owns the modules and the schema.
+
+| Folder | Owner | Purpose |
+|---|---|---|
+| `bootstrap/` | Platform | State storage, GitHub identities, budget (run once) |
+| `modules/` | Platform | Reusable building blocks |
+| `schemas/` | Platform | The contract |
+| `platform/` | Platform | Reads a team's JSON and calls the modules |
+| `teams/` | Dev teams | Requests |
+
+## Setup
+
+You need Terraform 1.9+, the Azure CLI, and Owner on a personal subscription.
+
+1. Run `terraform fmt -recursive`, then push this folder to a new GitHub repository.
+   The first `apply` run will fail until steps 3-5 are done.
+2. Find the OIDC subject prefix. New repositories use
+   `repo:OWNER@OWNER_ID/REPO@REPO_ID`; older ones may use `repo:OWNER/REPO`.
+   Check the repository's OIDC settings. The IDs are also returned by
+   `https://api.github.com/repos/OWNER/REPO` (`id` and `owner.id`; public repos).
+3. Bootstrap:
+
+       az login
+       cd bootstrap
+       cp terraform.tfvars.example terraform.tfvars   # then edit it
+       terraform init
+       terraform apply
+
+4. Add each value from the `github_variables` output as a repository
+   **variable** (Settings > Secrets and variables > Actions > Variables).
+5. Create a GitHub **environment** named `dev`, limit its deployment branches to
+   `main`, and add yourself as a required reviewer.
+6. Protect `main`, then open a pull request to see a plan. Merge to apply.
+7. Commit the `.terraform.lock.hcl` files that `init` creates.
+
+If the first run fails with a 403, wait a few minutes for role assignments to
+take effect and re-run.
+
+## Decisions to explain in the demo
+
+- **Separate bootstrap:** the backend must exist before anything can use it.
+- **No storage keys or client secrets:** managed identity and OIDC.
+- **Two pipeline identities:** pull requests cannot change resources.
+- **Limited role granting:** the pipeline can only assign listed data roles.
+- **Cost limits:** max instances, log cap, budget alert (alerts do not stop spend).
+
+## Known limits
+
+- The apply identity has Contributor on the whole subscription, because the
+  platform creates resource groups. Use a dedicated subscription.
+- The plan identity can read all blobs, including state.
+- No private endpoints and one environment, by choice.
+- Deploys infrastructure only, not function code. No HTTP authentication is set
+  up, so add it before publishing an HTTP function.
+
+## Cleanup
+
+From `platform/`, with `ARM_SUBSCRIPTION_ID` set:
+
+    cp backend.hcl.example backend.hcl   # fill in the state account name
+    terraform init -backend-config=backend.hcl
+    terraform destroy
+
+This keeps the state storage and pipeline identities, so you can redeploy.

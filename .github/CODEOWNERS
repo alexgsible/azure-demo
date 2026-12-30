@@ -1,0 +1,7 @@
+# Replace OWNER. Enforced once branch protection requires code owner review.
+/.github/    @OWNER
+/bootstrap/  @OWNER
+/modules/    @OWNER
+/platform/   @OWNER
+/schemas/    @OWNER
+/scripts/    @OWNER
