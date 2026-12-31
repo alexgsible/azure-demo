@@ -22,8 +22,9 @@ resource "azurerm_mssql_server" "this" {
   }
 }
 
-# 0.0.0.0 means "Azure services". It opens the network path for the function app
-# and the pipeline; callers still need an identity that the database knows.
+# 0.0.0.0 means "Azure services". It opens the network path for the function app;
+# callers still need an identity that the database knows. The pipeline opens its
+# own temporary rule in apply.yml.
 resource "azurerm_mssql_firewall_rule" "azure" {
   name             = "AllowAzureServices"
   server_id        = azurerm_mssql_server.this.id
