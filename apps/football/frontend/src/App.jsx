@@ -1,5 +1,6 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useState } from "react";
 import { useApi } from "./api.js";
+import { Links, Pages, Search, Select, Status, count, points } from "./shared.jsx";
 
 const STATS = [
   ["passing_yards", "Pass yds"],
@@ -13,39 +14,6 @@ const STATS = [
 ];
 const START = { season: "", period: "REG", position: "", team: "", search: "", scoring: "ppr", page: 1 };
 const COMMON = ["QB", "RB", "WR", "TE", "K"];
-
-const points = (value) => (value ?? 0).toFixed(1);
-const count = (value) => (value ?? 0).toLocaleString("en-US");
-
-function Select({ label, value, onChange, children }) {
-  return (
-    <label>
-      <span>{label}</span>
-      <select value={value} onChange={(event) => onChange(event.target.value)}>
-        {children}
-      </select>
-    </label>
-  );
-}
-
-function Status({ error, retry }) {
-  const [slow, setSlow] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setSlow(true), 4000);
-    return () => clearTimeout(timer);
-  }, []);
-  if (error)
-    return (
-      <p className="status" role="alert">
-        The stats could not be loaded. <button onClick={retry}>Try again</button>
-      </p>
-    );
-  return (
-    <p className="status" role="status">
-      {slow ? "Waking up the database. This can take a minute after a quiet spell." : "Loading stats…"}
-    </p>
-  );
-}
 
 function Weeks({ player, season, scoring }) {
   const query = new URLSearchParams({ season, scoring });
@@ -95,7 +63,6 @@ function Weeks({ player, season, scoring }) {
 
 export default function App() {
   const [choice, setChoice] = useState(START);
-  const [typed, setTyped] = useState("");
   const [open, setOpen] = useState(null);
   const options = useApi("filters");
 
@@ -105,13 +72,6 @@ export default function App() {
     setOpen(null);
   };
 
-  // Wait for a pause in typing before searching.
-  useEffect(() => {
-    if (typed.trim() === choice.search) return;
-    const timer = setTimeout(() => change({ search: typed.trim() }), 300);
-    return () => clearTimeout(timer);
-  }, [typed, choice.search]);
-
   const seasons = options.data?.seasons ?? [];
   const season = choice.season || String(seasons[0]?.season ?? "");
   const weeks = seasons.find((item) => String(item.season) === season)?.weeks ?? [];
@@ -119,12 +79,12 @@ export default function App() {
   const query = new URLSearchParams({ ...choice, season });
   const { data, error, loading, retry } = useApi(season ? `players?${query}` : null);
 
-  const pages = data ? Math.max(Math.ceil(data.total / data.page_size), 1) : 1;
   const empty = options.data && !seasons.length;
 
   return (
     <>
       <header>
+        <Links />
         <h1>Football stats</h1>
         <p>NFL players ranked by fantasy points. Select a player to see each week.</p>
       </header>
@@ -161,10 +121,7 @@ export default function App() {
             <option value="ppr">PPR</option>
             <option value="standard">Standard</option>
           </Select>
-          <label className="search">
-            <span>Player</span>
-            <input type="search" placeholder="Search by name" value={typed} maxLength={50} onChange={(event) => setTyped(event.target.value)} />
-          </label>
+          <Search value={choice.search} onChange={(search) => change({ search })} />
         </form>
 
         {empty && <p className="status">No stats yet. Upload a CSV to get started.</p>}
@@ -220,13 +177,7 @@ export default function App() {
                 </tbody>
               </table>
             </div>
-            <nav aria-label="Pages">
-              <button disabled={data.page <= 1 || loading} onClick={() => change({ page: data.page - 1 })}>Previous</button>
-              <span>
-                Page {data.page} of {pages}, {count(data.total)} players
-              </span>
-              <button disabled={data.page >= pages || loading} onClick={() => change({ page: data.page + 1 })}>Next</button>
-            </nav>
+            <Pages data={data} loading={loading} onChange={(page) => change({ page })} />
           </>
         )}
       </main>

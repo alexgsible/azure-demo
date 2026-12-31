@@ -44,8 +44,12 @@ tbody th { font-weight: 600; }
 .bar i { flex: none; height: 14px; background: var(--turf); }
 .bar b { font-weight: 600; }
 
-nav { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 20px; }
-nav button, .status button { min-height: 44px; padding: 0 18px; color: #fff; background: var(--turf); border: 0; border-radius: 4px; }
+header nav { display: flex; gap: 22px; margin-bottom: 14px; }
+header nav a { padding: 8px 0; color: #fff; font-weight: 600; text-decoration: none; border-bottom: 3px solid transparent; }
+header nav a:hover { text-decoration: underline; }
+header nav a[aria-current] { border-color: var(--flag); }
+.pages { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 20px; }
+.pages button, .status button { min-height: 44px; padding: 0 18px; color: #fff; background: var(--turf); border: 0; border-radius: 4px; }
 button:disabled { opacity: 0.4; cursor: default; }
 .status { padding: 40px 0; font-size: 18px; }
 
@@ -54,5 +58,5 @@ button:disabled { opacity: 0.4; cursor: default; }
   th, td { padding-inline: 8px; }
   .players > tbody > tr:not(.detail) > th { position: sticky; left: 0; background: #fff; white-space: normal; min-width: 120px; }
   .players > tbody > tr.open > th { background: var(--soft); }
-  nav { justify-content: space-between; gap: 8px; }
+  .pages { justify-content: space-between; gap: 8px; }
 }

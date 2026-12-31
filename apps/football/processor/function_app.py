@@ -81,3 +81,8 @@ def get_players(req: func.HttpRequest) -> func.HttpResponse:
 def get_player(req: func.HttpRequest) -> func.HttpResponse:
     player_id = req.route_params["player_id"]
     return answer(req, f"players/{player_id}", lambda cursor: stats_api.player_weeks(cursor, player_id, req.params))
+
+
+@app.route(route="projections", methods=["GET"])
+def get_projections(req: func.HttpRequest) -> func.HttpResponse:
+    return answer(req, "projections", lambda cursor: stats_api.projections(cursor, req.params))
