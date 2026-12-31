@@ -49,4 +49,13 @@ jobs:
       - name: Grant functions access to their databases
         run: |
           terraform -chdir=platform output -json sql_access > "$RUNNER_TEMP/sql_access.json"
+          server=$(jq -r '[.[].server][0] // empty' "$RUNNER_TEMP/sql_access.json" | cut -d. -f1)
+          [ -n "$server" ] || { echo "No databases requested."; exit 0; }
+          group=$(terraform -chdir=platform output -raw resource_group)
+          rule=(--resource-group "$group" --server "$server" --name github-runner)
+          # Runners are not always on Azure addresses, so let this one in, and
+          # close the firewall again even if the script fails.
+          ip=$(curl -fsS https://api.ipify.org)
+          trap 'az sql server firewall-rule delete "${rule[@]}"' EXIT
+          az sql server firewall-rule create "${rule[@]}" --start-ip-address "$ip" --end-ip-address "$ip" --output none
           python scripts/grant_sql_access.py "$RUNNER_TEMP/sql_access.json"
