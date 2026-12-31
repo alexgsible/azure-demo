@@ -5,7 +5,13 @@
   "storage_accounts": [{ "name": "nfldata", "containers": ["raw"] }],
   "databases": [{ "name": "stats" }],
   "function_apps": [
-    { "name": "processor", "runtime": "python", "max_instances": 2, "uses": ["nfldata", "stats"] }
+    {
+      "name": "processor",
+      "runtime": "python",
+      "max_instances": 2,
+      "uses": ["nfldata", "stats"],
+      "on_upload": "nfldata/raw"
+    }
   ],
   "web_apps": [{ "name": "frontend", "api": "processor" }]
 }

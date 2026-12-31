@@ -23,6 +23,14 @@ def check_links(data):
         for used in f.get("uses", []):
             if used not in resources:
                 yield f"function_apps.{f['name']}: uses unknown resource '{used}'"
+    containers = {s["name"]: s.get("containers", []) for s in data.get("storage_accounts", [])}
+    triggers = [f["on_upload"].split("/")[0] for f in data.get("function_apps", []) if "on_upload" in f]
+    if len(triggers) != len(set(triggers)):
+        yield "each storage account can start only one function"
+    for f in data.get("function_apps", []):
+        storage, _, container = f.get("on_upload", "").partition("/")
+        if storage and (storage not in f.get("uses", []) or container not in containers.get(storage, [])):
+            yield f"function_apps.{f['name']}: on_upload must name a container of a storage account in its uses list"
     for w in data.get("web_apps", []):
         if "api" in w and w["api"] not in names["function_apps"]:
             yield f"web_apps.{w['name']}: api is unknown function app '{w['api']}'"

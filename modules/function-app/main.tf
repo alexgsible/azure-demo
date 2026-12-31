@@ -96,7 +96,8 @@ resource "azurerm_function_app_flex_consumption" "this" {
 
   app_settings = merge(var.extra_settings, {
     # Tells the Azure SDK which identity to use.
-    AZURE_CLIENT_ID = azurerm_user_assigned_identity.this.client_id
+    AZURE_CLIENT_ID   = azurerm_user_assigned_identity.this.client_id
+    UPLOADS__clientId = azurerm_user_assigned_identity.this.client_id
     # Blank on purpose: works around the provider injecting a key-based value.
     AzureWebJobsStorage                       = ""
     AzureWebJobsStorage__accountName          = module.host_storage.name
