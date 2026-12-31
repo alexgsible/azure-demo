@@ -11,6 +11,14 @@ locals {
   # Each function's "uses" list, split into storage accounts and databases.
   uses_storage  = { for k, f in local.function : k => [for u in try(f.uses, []) : u if contains(keys(local.storage), u)] }
   uses_database = { for k, f in local.function : k => [for u in try(f.uses, []) : u if contains(keys(local.database), u)] }
+
+  # "on_upload": "nfldata/raw" means "run when a CSV lands in that container".
+  uploads = {
+    for k, f in local.function : k => {
+      storage   = split("/", f.on_upload)[0]
+      container = split("/", f.on_upload)[1]
+    } if can(f.on_upload)
+  }
   storage_links = merge([for f, names in local.uses_storage : { for s in names : "${f}-${s}" => { function = f, storage = s } }]...)
 
   prefix = "${local.request.team}-${local.request.environment}"
@@ -47,6 +55,12 @@ resource "terraform_data" "request_checks" {
         [for w in local.web_app : contains(keys(local.function), w.api) if can(w.api)],
       ]))
       error_message = "Every name in uses or api must be defined in the same JSON file."
+    }
+    precondition {
+      condition = alltrue([for k, u in local.uploads :
+        contains(local.uses_storage[k], u.storage) && contains(try(local.storage[u.storage].containers, []), u.container)
+      ])
+      error_message = "on_upload must name a container of a storage account that the function uses."
     }
   }
 }
@@ -99,6 +113,11 @@ module "function_app" {
     { for s in local.uses_storage[each.key] : "STORAGE_${upper(s)}_URL" => module.storage[s].blob_endpoint },
     { for d in local.uses_database[each.key] : "SQL_${upper(d)}_SERVER" => module.sql[0].server_fqdn },
     { for d in local.uses_database[each.key] : "SQL_${upper(d)}_DATABASE" => d },
+    can(local.uploads[each.key]) ? {
+      UPLOADS_QUEUE            = "uploads-${each.key}"
+      UPLOADS__queueServiceUri = module.storage[local.uploads[each.key].storage].queue_endpoint
+      UPLOADS__credential      = "managedidentity"
+    } : {},
   )
   tags = local.tags
 }
@@ -112,8 +131,30 @@ resource "azurerm_role_assignment" "function_storage" {
   principal_type       = "ServicePrincipal"
 }
 
+module "upload_events" {
+  source   = "../modules/upload-events"
+  for_each = local.uploads
+
+  name                = "${local.prefix}-${each.key}"
+  queue_name          = "uploads-${each.key}"
+  container           = each.value.container
+  storage_account_id  = module.storage[each.value.storage].id
+  resource_group_name = module.resource_group.name
+  location            = module.resource_group.location
+  tags                = local.tags
+}
+
+# Lets a function pick up its upload messages.
+resource "azurerm_role_assignment" "function_uploads" {
+  for_each             = local.uploads
+  scope                = module.storage[each.value.storage].id
+  role_definition_name = "Storage Queue Data Contributor"
+  principal_id         = module.function_app[each.key].identity.principal_id
+  principal_type       = "ServicePrincipal"
+}
+
 # The pipeline's identity (from bootstrap) administers SQL, so it can grant
-# functions access after apply: see scripts/grant_sql_access.py.
+# functions access after apply: see scripts/setup_databases.py.
 data "azurerm_user_assigned_identity" "pipeline" {
   name                = "id-github-apply"
   resource_group_name = "rg-tfstate"

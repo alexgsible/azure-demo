@@ -11,6 +11,7 @@ permissions:
 concurrency: terraform-dev
 
 env:
+  TEAM: football
   ARM_USE_OIDC: "true"
   ARM_CLIENT_ID: ${{ vars.AZURE_APPLY_CLIENT_ID }}
   ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
@@ -46,7 +47,7 @@ jobs:
           client-id: ${{ vars.AZURE_APPLY_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      - name: Grant functions access to their databases
+      - name: Set up database tables and access
         run: |
           terraform -chdir=platform output -json sql_access > "$RUNNER_TEMP/sql_access.json"
           server=$(jq -r '[.[].server][0] // empty' "$RUNNER_TEMP/sql_access.json" | cut -d. -f1)
@@ -58,4 +59,14 @@ jobs:
           ip=$(curl -fsS https://api.ipify.org)
           trap 'az sql server firewall-rule delete "${rule[@]}"' EXIT
           az sql server firewall-rule create "${rule[@]}" --start-ip-address "$ip" --end-ip-address "$ip" --output none
-          python scripts/grant_sql_access.py "$RUNNER_TEMP/sql_access.json"
+          python scripts/setup_databases.py "$RUNNER_TEMP/sql_access.json" "$TEAM"
+      - name: Deploy function code
+        run: |
+          group=$(terraform -chdir=platform output -raw resource_group)
+          terraform -chdir=platform output -json function_apps | jq -r 'to_entries[] | "\(.key) \(.value)"' |
+          while read -r name app; do
+            [ -d "apps/$TEAM/$name" ] || { echo "$name: no code yet"; continue; }
+            (cd "apps/$TEAM/$name" && zip -qr "$RUNNER_TEMP/$name.zip" .)
+            az functionapp deployment source config-zip --resource-group "$group" --name "$app" \
+              --src "$RUNNER_TEMP/$name.zip" --build-remote true --output none < /dev/null
+          done

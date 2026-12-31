@@ -4,7 +4,7 @@ output "function_apps" { value = { for k, v in module.function_app : k => v.name
 output "function_urls" { value = { for k, v in module.function_app : k => v.url } }
 output "web_app_urls" { value = { for k, v in module.web_app : k => v.url } }
 
-# Read by scripts/grant_sql_access.py.
+# Read by scripts/setup_databases.py.
 output "sql_access" {
   value = {
     for d in keys(local.database) : d => {

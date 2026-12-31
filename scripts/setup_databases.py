@@ -1,11 +1,13 @@
-"""Give each function's identity read/write access to the databases it uses.
+"""Create each database's tables and give functions read/write access.
 
 Azure roles do not cover data inside SQL, so this runs after terraform apply,
-signed in as the pipeline identity, which is the SQL administrator.
+signed in as the pipeline identity, which is the SQL administrator. Tables come
+from apps/<team>/databases/<database>.sql, if that file exists.
 
-Usage: python grant_sql_access.py <file holding the sql_access output as JSON>
+Usage: python setup_databases.py <file holding the sql_access output as JSON> <team>
 """
 import json
+import pathlib
 import re
 import sys
 import time
@@ -54,19 +56,24 @@ def connect(server, database):
 
 
 def main():
+    scripts = pathlib.Path(__file__).resolve().parent.parent / "apps" / sys.argv[2] / "databases"
     with open(sys.argv[1], encoding="utf-8") as file:
         access = json.load(file)
     for database, info in access.items():
         wanted = {user["name"]: user["client_id"] for user in info["users"]}
         connection = connect(info["server"], database)
         cursor = connection.cursor()
+        tables = scripts / f"{database}.sql"
+        if tables.exists():
+            print(f"{database}: running {tables.name}")
+            cursor.execute(tables.read_text(encoding="utf-8"))
         cursor.execute("SELECT name, sid FROM sys.database_principals WHERE type = 'E'")
         existing = {row[0]: row[1] for row in cursor.fetchall()}
         for statement in plan_statements(wanted, existing):
             print(f"{database}: {statement}")
             cursor.execute(statement)
         connection.close()
-    print("SQL access is up to date.")
+    print("Databases are up to date.")
 
 
 if __name__ == "__main__":
