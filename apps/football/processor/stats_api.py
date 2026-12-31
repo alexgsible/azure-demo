@@ -39,8 +39,15 @@ def points_column(params):
     return SCORING[scoring]
 
 
-def page_of(found, page):
-    """One page of rows. Each row carries the total, which moves to the top."""
+def run_page(cursor, sql, values, params):
+    """Runs a query for one page of players.
+
+    The query must end with ORDER BY and count every match in a total column.
+    """
+    page = max(number(params, "page", 1), 1)
+    paged = f"{sql} OFFSET ? ROWS FETCH NEXT {PAGE_SIZE} ROWS ONLY"
+    cursor.execute(paged, *values, (page - 1) * PAGE_SIZE)
+    found = rows(cursor)
     total = found[0]["total"] if found else 0
     for player in found:
         del player["total"]
@@ -83,11 +90,11 @@ def players(cursor, params):
         values.append(params["search"][:50])
 
     points = points_column(params)
-    page = max(number(params, "page", 1), 1)
 
     # Only fixed names go into the SQL text. Everything from the visitor is a ?.
     totals = ", ".join(f"SUM({name}) AS {name}" for name in STATS)
-    cursor.execute(
+    return run_page(
+        cursor,
         f"""
         WITH matches AS (
             SELECT *, ROW_NUMBER() OVER (PARTITION BY player_id ORDER BY week DESC) AS latest
@@ -100,12 +107,10 @@ def players(cursor, params):
                COUNT(*) OVER () AS total
         FROM matches GROUP BY player_id
         ORDER BY points DESC, name, player_id
-        OFFSET ? ROWS FETCH NEXT {PAGE_SIZE} ROWS ONLY
         """,
-        *values,
-        (page - 1) * PAGE_SIZE,
+        values,
+        params,
     )
-    return page_of(rows(cursor), page)
 
 
 def player_weeks(cursor, player_id, params):
@@ -129,7 +134,6 @@ def projections(cursor, params):
     projection, and one that allows less lowers it. Fullbacks count as RB.
     """
     points = points_column(params)
-    page = max(number(params, "page", 1), 1)
     where, values = ["1 = 1"], [params.get("opponent") or None]
     if params.get("position"):
         where.append("p.position = ?")
@@ -140,7 +144,8 @@ def projections(cursor, params):
 
     positions = ", ".join(f"'{position}'" for position in TOP_SCORES)
     top = " ".join(f"WHEN '{position}' THEN {count}" for position, count in TOP_SCORES.items())
-    cursor.execute(
+    return run_page(
+        cursor,
         f"""
         WITH games AS (
             SELECT player_id, player_display_name, position_group AS position, team, opponent_team, season, week,
@@ -178,9 +183,7 @@ def projections(cursor, params):
         FROM recent AS p LEFT JOIN matchups AS m ON m.position = p.position
         WHERE {" AND ".join(where)}
         ORDER BY projected DESC, name, player_id
-        OFFSET ? ROWS FETCH NEXT {PAGE_SIZE} ROWS ONLY
         """,
-        *values,
-        (page - 1) * PAGE_SIZE,
+        values,
+        params,
     )
-    return page_of(rows(cursor), page)
