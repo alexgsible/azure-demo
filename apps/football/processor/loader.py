@@ -3,29 +3,12 @@ import csv
 import io
 import json
 import logging
-import struct
-import time
 
 import pyodbc
 
 TABLE = "player_stats"
 KEY = ("player_id", "season", "week")
 BATCH = 1000
-
-
-def connect(server, database, token):
-    packed = token.encode("utf-16-le")
-    packed = struct.pack(f"<I{len(packed)}s", len(packed), packed)
-    text = f"Driver={{ODBC Driver 18 for SQL Server}};Server={server};Database={database};Encrypt=yes;"
-    for attempt in range(1, 9):
-        try:
-            return pyodbc.connect(text, attrs_before={1256: packed}, timeout=30)
-        except pyodbc.Error as error:
-            # A paused database takes about a minute to wake up.
-            if attempt == 8:
-                raise
-            logging.warning("Database not ready (attempt %d): %s", attempt, error)
-            time.sleep(15)
 
 
 def table_columns(cursor):

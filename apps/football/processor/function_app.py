@@ -7,6 +7,7 @@ import azure.functions as func
 from azure.identity import ManagedIdentityCredential
 from azure.storage.blob import BlobClient
 
+import database
 import guard
 import loader
 import stats_api
@@ -18,11 +19,6 @@ def sign_in():
     return ManagedIdentityCredential(client_id=os.environ["AZURE_CLIENT_ID"])
 
 
-def open_database(credential):
-    token = credential.get_token("https://database.windows.net/.default").token
-    return loader.connect(os.environ["SQL_STATS_SERVER"], os.environ["SQL_STATS_DATABASE"], token)
-
-
 @app.queue_trigger(arg_name="message", queue_name="%UPLOADS_QUEUE%", connection="UPLOADS")
 def load_csv(message: func.QueueMessage) -> None:
     # Storage announces each upload as an Event Grid event on the queue. If this
@@ -32,11 +28,8 @@ def load_csv(message: func.QueueMessage) -> None:
 
     credential = sign_in()
     text = BlobClient.from_blob_url(url, credential=credential).download_blob().readall().decode("utf-8-sig")
-    connection = open_database(credential)
-    try:
+    with database.session(credential) as connection:
         count = loader.load(connection, text)
-    finally:
-        connection.close()
     logging.info("Loaded %d rows from %s", count, url)
 
 
@@ -44,11 +37,8 @@ def answer(req, name, query):
     """Runs a query, or reuses a recent answer, and returns it as JSON."""
 
     def work_out():
-        connection = open_database(sign_in())
-        try:
+        with database.session(sign_in()) as connection:
             return json.dumps(query(connection.cursor()))
-        finally:
-            connection.close()
 
     # Only known filters count, so extra parameters cannot dodge the memory.
     key = (name, *(req.params.get(field, "") for field in stats_api.FILTERS))

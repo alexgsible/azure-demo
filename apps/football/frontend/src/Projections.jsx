@@ -69,7 +69,6 @@ export default function Projections() {
                     <th scope="col" className="num">Matchup</th>
                     <th scope="col" className="num">Opponent allows</th>
                     <th scope="col" className="num">League average</th>
-                    <th scope="col">Last played</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -84,9 +83,6 @@ export default function Projections() {
                       <td className="num">{player.factor === null ? "–" : change(player.factor)}</td>
                       <td className="num">{player.allowed === null ? "–" : points(player.allowed)}</td>
                       <td className="num">{player.league === null ? "–" : points(player.league)}</td>
-                      <td>
-                        {player.last_season}, week {player.last_week}
-                      </td>
                     </tr>
                   ))}
                 </tbody>
