@@ -37,11 +37,20 @@ its message on the queue `uploads-processor-poison`.
 Data from [nflverse](https://github.com/nflverse/nflverse-data), licensed under
 CC BY 4.0. Loaded into a database without changing the values.
 
-## The stats page
+## The web pages
 
-`apps/football/frontend` is a React site that reads three endpoints of the
-function app: `/api/filters`, `/api/players` and `/api/players/{player_id}`.
+`apps/football/frontend` is a React site that reads four endpoints of the
+function app: `/api/filters`, `/api/players`, `/api/players/{player_id}` and
+`/api/projections`.
 The pipeline builds it with the function app's address and publishes it.
+
+`/projections/` projects each player's fantasy points against a chosen opponent:
+
+1. Average the player's last 8 games.
+2. Average what the opponent allowed to that position in its last 8 games. Only
+   the top 2 scores per game count for RB and WR, and the top score for QB and TE.
+3. Compare that with the average of all teams, and move the projection by a
+   quarter of the difference. `MATCHUP_WEIGHT` in `stats_api.py` sets the share.
 
 ## Setup
 
