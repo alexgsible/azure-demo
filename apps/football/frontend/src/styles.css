@@ -1,0 +1,58 @@
+:root {
+  --turf: #0b5d3b;
+  --ink: #14201a;
+  --mute: #56635c;
+  --line: #d9e0dc;
+  --soft: #eef3f0;
+  --flag: #ffd23f;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: #fff; font: 16px/1.5 Barlow, system-ui, sans-serif; }
+header {
+  color: #fff;
+  padding: 28px max(4vw, 16px) 40px;
+  /* Yard lines */
+  background: repeating-linear-gradient(90deg, transparent 0 78px, #ffffff2e 78px 80px) bottom / 100% 14px no-repeat, var(--turf);
+}
+h1 { margin: 0; font: 600 clamp(38px, 6vw, 60px) / 1 "Barlow Condensed", Impact, sans-serif; }
+header p { margin: 8px 0 0; }
+main { padding: 24px max(4vw, 16px); }
+footer { padding: 20px max(4vw, 16px) 32px; color: var(--mute); font-size: 14px; }
+a { color: var(--turf); }
+
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; margin-bottom: 22px; }
+.filters span { display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+select, input { width: 100%; height: 44px; padding: 0 10px; font: inherit; color: inherit; background: #fff; border: 1px solid #8a978f; border-radius: 4px; }
+button { font: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--flag); outline-offset: 1px; box-shadow: 0 0 0 2px var(--ink); }
+
+.scroll { overflow-x: auto; }
+.busy { opacity: 0.55; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 9px 12px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); }
+thead th { font-size: 14px; border-bottom: 2px solid var(--ink); }
+.num { text-align: right; }
+.points { font-weight: 600; }
+tbody th { font-weight: 600; }
+.players > tbody > tr:not(.detail):hover, .players .open { background: var(--soft); }
+.players th button { padding: 6px 0; border: 0; background: none; color: var(--turf); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.detail > td { padding: 14px 12px 22px; background: var(--soft); }
+
+.weeks caption { text-align: left; font: 600 24px/1.2 "Barlow Condensed", Impact, sans-serif; padding-bottom: 8px; }
+.weeks th, .weeks td { padding-block: 5px; border-color: #ccd6d0; }
+.bar { display: flex; align-items: center; gap: 8px; width: 210px; }
+.bar i { flex: none; height: 14px; background: var(--turf); }
+.bar b { font-weight: 600; }
+
+nav { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 20px; }
+nav button, .status button { min-height: 44px; padding: 0 18px; color: #fff; background: var(--turf); border: 0; border-radius: 4px; }
+button:disabled { opacity: 0.4; cursor: default; }
+.status { padding: 40px 0; font-size: 18px; }
+
+@media (max-width: 600px) {
+  .filters { grid-template-columns: 1fr 1fr; }
+  th, td { padding-inline: 8px; }
+  .players > tbody > tr:not(.detail) > th { position: sticky; left: 0; background: #fff; white-space: normal; min-width: 120px; }
+  .players > tbody > tr.open > th { background: var(--soft); }
+  nav { justify-content: space-between; gap: 8px; }
+}

@@ -10,7 +10,7 @@ team owns the modules and the schema.
 | `schemas/` | Platform | The contract |
 | `platform/` | Platform | Reads a team's JSON and calls the modules |
 | `teams/` | Dev teams | Requests |
-| `apps/` | Dev teams | Function code and database tables, by team |
+| `apps/` | Dev teams | Function code, database tables and web apps, by team |
 
 ## What a team can request
 
@@ -36,6 +36,12 @@ its message on the queue `uploads-processor-poison`.
 
 Data from [nflverse](https://github.com/nflverse/nflverse-data), licensed under
 CC BY 4.0. Loaded into a database without changing the values.
+
+## The stats page
+
+`apps/football/frontend` is a React site that reads three endpoints of the
+function app: `/api/filters`, `/api/players` and `/api/players/{player_id}`.
+The pipeline builds it with the function app's address and publishes it.
 
 ## Setup
 
@@ -84,7 +90,7 @@ take effect and re-run.
   any Azure service, so access depends on identity alone.
 - Removing a database from the JSON deletes it and its data.
 - Functions can read and write rows but not create tables.
-- No HTTP authentication is set up, so add it before publishing an HTTP function.
+- The stats API is public and read-only. Add sign-in before serving anything private.
 - The database script only creates missing tables. Changing a column needs an
   `ALTER TABLE` in the same file.
 
