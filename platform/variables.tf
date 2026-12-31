@@ -1,6 +1,6 @@
 variable "team" {
   type    = string
-  default = "fantasy"
+  default = "football"
 }
 
 variable "environment" {

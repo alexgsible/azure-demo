@@ -1,0 +1,11 @@
+{
+  "team": "football",
+  "environment": "dev",
+  "location": "centralus",
+  "storage_accounts": [{ "name": "nfldata", "containers": ["raw"] }],
+  "databases": [{ "name": "stats" }],
+  "function_apps": [
+    { "name": "processor", "runtime": "python", "max_instances": 2, "uses": ["nfldata", "stats"] }
+  ],
+  "web_apps": [{ "name": "frontend", "api": "processor" }]
+}

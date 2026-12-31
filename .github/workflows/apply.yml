@@ -23,19 +23,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
       - name: Init
         working-directory: platform
         run: >
           terraform init
           -backend-config="storage_account_name=${{ vars.TFSTATE_ACCOUNT }}"
           -backend-config="container_name=tfstate"
-          -backend-config="key=fantasy/dev.tfstate"
+          -backend-config="key=football/dev.tfstate"
           -backend-config="use_azuread_auth=true"
       - name: Validate team requests
         run: |
-          pip install jsonschema
+          pip install -r scripts/requirements.txt
           python scripts/validate_requests.py
       - run: terraform plan -out=tfplan
         working-directory: platform
       - run: terraform apply tfplan
         working-directory: platform
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_APPLY_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Grant functions access to their databases
+        run: |
+          terraform -chdir=platform output -json sql_access > "$RUNNER_TEMP/sql_access.json"
+          python scripts/grant_sql_access.py "$RUNNER_TEMP/sql_access.json"

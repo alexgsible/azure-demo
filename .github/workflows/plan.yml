@@ -32,7 +32,7 @@ jobs:
           -backend-config="use_azuread_auth=true"
       - name: Validate team requests
         run: |
-          pip install jsonschema
+          pip install -r scripts/requirements.txt
           python scripts/validate_requests.py
       - run: terraform validate
         working-directory: platform

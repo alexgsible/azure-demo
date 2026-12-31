@@ -1,4 +1,4 @@
 storage_account_name = "sttfstateXXXXXX"
 container_name       = "tfstate"
-key                  = "fantasy/dev.tfstate"
+key                  = "football/dev.tfstate"
 use_azuread_auth     = true

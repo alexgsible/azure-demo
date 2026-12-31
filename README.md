@@ -11,6 +11,21 @@ team owns the modules and the schema.
 | `platform/` | Platform | Reads a team's JSON and calls the modules |
 | `teams/` | Dev teams | Requests |
 
+## What a team can request
+
+| JSON key | Creates | Connects to |
+|---|---|---|
+| `storage_accounts` | Storage account and containers | |
+| `databases` | Azure SQL database on the free offer | |
+| `function_apps` | Function app, identity, monitoring | `uses`: storage accounts and databases it may read and write |
+| `web_apps` | Static Web App for a front end such as React | `api`: the function app its pages may call |
+
+A function finds its resources through app settings named after them, such as
+`STORAGE_NFLDATA_URL`, `SQL_STATS_SERVER` and `SQL_STATS_DATABASE`.
+
+The web app has no access to storage or SQL. Its code runs in the visitor's
+browser, so it goes through the function app instead.
+
 ## Setup
 
 You need Terraform 1.9+, the Azure CLI, and Owner on a personal subscription.
@@ -44,6 +59,8 @@ take effect and re-run.
 - **Separate bootstrap:** the backend must exist before anything can use it.
 - **No storage keys or client secrets:** managed identity and OIDC.
 - **Two pipeline identities:** pull requests cannot change resources.
+- **No SQL passwords:** only Microsoft Entra identities can sign in. The pipeline
+  adds each function as a database user after apply.
 - **Limited role granting:** the pipeline can only assign listed data roles.
 - **Cost limits:** max instances, log cap, budget alert (alerts do not stop spend).
 
@@ -52,7 +69,10 @@ take effect and re-run.
 - The apply identity has Contributor on the whole subscription, because the
   platform creates resource groups. Use a dedicated subscription.
 - The plan identity can read all blobs, including state.
-- No private endpoints and one environment, by choice.
+- No private endpoints and one environment, by choice. The SQL firewall admits
+  any Azure service, so access depends on identity alone.
+- Removing a database from the JSON deletes it and its data.
+- Functions can read and write rows but not create tables.
 - Deploys infrastructure only, not function code. No HTTP authentication is set
   up, so add it before publishing an HTTP function.
 
