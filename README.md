@@ -91,6 +91,8 @@ take effect and re-run.
 - Removing a database from the JSON deletes it and its data.
 - Functions can read and write rows but not create tables.
 - The stats API is public and read-only. Add sign-in before serving anything private.
+- The API reuses answers for 2 minutes and limits each visitor to 120 database
+  queries a minute, per instance. Use API Management or Front Door in production.
 - The database script only creates missing tables. Changing a column needs an
   `ALTER TABLE` in the same file.
 

@@ -7,6 +7,7 @@ import azure.functions as func
 from azure.identity import ManagedIdentityCredential
 from azure.storage.blob import BlobClient
 
+import guard
 import loader
 import stats_api
 
@@ -39,35 +40,44 @@ def load_csv(message: func.QueueMessage) -> None:
     logging.info("Loaded %d rows from %s", count, url)
 
 
-def answer(query):
-    """Runs a query and returns its result as JSON."""
-    status = 200
-    try:
+def answer(req, name, query):
+    """Runs a query, or reuses a recent answer, and returns it as JSON."""
+
+    def work_out():
         connection = open_database(sign_in())
         try:
-            body = query(connection.cursor())
+            return json.dumps(query(connection.cursor()))
         finally:
             connection.close()
+
+    # Only known filters count, so extra parameters cannot dodge the memory.
+    key = (name, *(req.params.get(field, "") for field in stats_api.FILTERS))
+    headers = {"Cache-Control": "no-store"}
+    try:
+        status, body = 200, guard.get(key, guard.visitor(req.headers.get("X-Forwarded-For")), work_out)
+        headers["Cache-Control"] = "public, max-age=30"
     except ValueError as error:
-        status, body = 400, {"error": str(error)}
+        status, body = 400, json.dumps({"error": str(error)})
+    except guard.TooManyRequests:
+        status, body = 429, json.dumps({"error": "Too many requests. Try again in a minute."})
+        headers["Retry-After"] = "60"
     except Exception:
         logging.exception("Request failed")
-        status, body = 500, {"error": "Something went wrong"}
-    # Stats change about once a week, so browsers may reuse an answer briefly.
-    headers = {"Cache-Control": "public, max-age=300" if status == 200 else "no-store"}
-    return func.HttpResponse(json.dumps(body), status_code=status, mimetype="application/json", headers=headers)
+        status, body = 500, json.dumps({"error": "Something went wrong"})
+    return func.HttpResponse(body, status_code=status, mimetype="application/json", headers=headers)
 
 
 @app.route(route="filters", methods=["GET"])
 def get_filters(req: func.HttpRequest) -> func.HttpResponse:
-    return answer(stats_api.filters)
+    return answer(req, "filters", stats_api.filters)
 
 
 @app.route(route="players", methods=["GET"])
 def get_players(req: func.HttpRequest) -> func.HttpResponse:
-    return answer(lambda cursor: stats_api.players(cursor, req.params))
+    return answer(req, "players", lambda cursor: stats_api.players(cursor, req.params))
 
 
 @app.route(route="players/{player_id}", methods=["GET"])
 def get_player(req: func.HttpRequest) -> func.HttpResponse:
-    return answer(lambda cursor: stats_api.player_weeks(cursor, req.route_params["player_id"], req.params))
+    player_id = req.route_params["player_id"]
+    return answer(req, f"players/{player_id}", lambda cursor: stats_api.player_weeks(cursor, player_id, req.params))
