@@ -1,6 +1,7 @@
 """Read-only queries behind the stats page."""
 
 PAGE_SIZE = 50
+FILTERS = ("season", "period", "position", "team", "search", "scoring", "page")
 SCORING = {"ppr": "fantasy_points_ppr", "standard": "fantasy_points"}
 STATS = (
     "passing_yards", "passing_tds", "passing_interceptions",

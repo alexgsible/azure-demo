@@ -88,6 +88,7 @@ resource "azurerm_function_app_flex_consumption" "this" {
   runtime_version        = var.runtime_version
   maximum_instance_count = var.max_instances
   instance_memory_in_mb  = 2048
+  http_concurrency       = 16 # Python's default is 1 request at a time per instance
 
   identity {
     type         = "UserAssigned"
@@ -95,6 +96,7 @@ resource "azurerm_function_app_flex_consumption" "this" {
   }
 
   app_settings = merge(var.extra_settings, {
+    PYTHON_THREADPOOL_THREAD_COUNT = "16" # Matches http_concurrency
     # Tells the Azure SDK which identity to use.
     AZURE_CLIENT_ID   = azurerm_user_assigned_identity.this.client_id
     UPLOADS__clientId = azurerm_user_assigned_identity.this.client_id
