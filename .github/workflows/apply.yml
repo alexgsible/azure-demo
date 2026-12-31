@@ -70,3 +70,21 @@ jobs:
             az functionapp deployment source config-zip --resource-group "$group" --name "$app" \
               --src "$RUNNER_TEMP/$name.zip" --build-remote true --output none < /dev/null
           done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - name: Publish web apps
+        run: |
+          group=$(terraform -chdir=platform output -raw resource_group)
+          terraform -chdir=platform output -json web_apps | jq -r 'to_entries[] | "\(.key) \(.value.name) \(.value.api_url)"' |
+          while read -r name site api; do
+            [ -d "apps/$TEAM/$name" ] || { echo "$name: no code yet"; continue; }
+            token=$(az staticwebapp secrets list --resource-group "$group" --name "$site" --query properties.apiKey --output tsv < /dev/null)
+            echo "::add-mask::$token"
+            (
+              cd "apps/$TEAM/$name"
+              npm ci < /dev/null
+              VITE_API_URL="$api" npm run build < /dev/null
+              SWA_CLI_DEPLOYMENT_TOKEN="$token" npx --yes @azure/static-web-apps-cli@2.1.0 deploy dist --env production < /dev/null
+            )
+          done

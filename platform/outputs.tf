@@ -4,6 +4,16 @@ output "function_apps" { value = { for k, v in module.function_app : k => v.name
 output "function_urls" { value = { for k, v in module.function_app : k => v.url } }
 output "web_app_urls" { value = { for k, v in module.web_app : k => v.url } }
 
+# Read by the pipeline when it builds and publishes each site.
+output "web_apps" {
+  value = {
+    for k, v in module.web_app : k => {
+      name    = v.name
+      api_url = can(local.web_app[k].api) ? module.function_app[local.web_app[k].api].url : ""
+    }
+  }
+}
+
 # Read by scripts/setup_databases.py.
 output "sql_access" {
   value = {

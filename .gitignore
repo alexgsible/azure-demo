@@ -6,3 +6,5 @@ tfplan
 *.tfvars
 backend.hcl
 !*.example
+node_modules/
+dist/
