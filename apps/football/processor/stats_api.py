@@ -152,8 +152,6 @@ def projections(cursor, params):
             SELECT player_id, MAX(CASE WHEN latest = 1 THEN player_display_name END) AS name,
                    MAX(CASE WHEN latest = 1 THEN position END) AS position,
                    MAX(CASE WHEN latest = 1 THEN team END) AS team,
-                   MAX(CASE WHEN latest = 1 THEN season END) AS last_season,
-                   MAX(CASE WHEN latest = 1 THEN week END) AS last_week,
                    COUNT(*) AS games, AVG(points) AS average
             FROM games WHERE latest <= {RECENT_GAMES} GROUP BY player_id
         ),
@@ -173,7 +171,7 @@ def projections(cursor, params):
             SELECT position, allowed, league, 1 + {MATCHUP_WEIGHT} * (allowed / NULLIF(league, 0) - 1) AS factor
             FROM defenses WHERE opponent_team = ?
         )
-        SELECT p.player_id, p.name, p.position, p.team, p.last_season, p.last_week, p.games,
+        SELECT p.player_id, p.name, p.position, p.team, p.games,
                ROUND(p.average, 2) AS average, ROUND(m.allowed, 2) AS allowed, ROUND(m.league, 2) AS league,
                ROUND(m.factor, 4) AS factor, ROUND(p.average * ISNULL(m.factor, 1), 2) AS projected,
                COUNT(*) OVER () AS total
